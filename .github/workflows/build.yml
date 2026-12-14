@@ -18,13 +18,13 @@ jobs:
       - name: Install ESP32 Core & Libraries
         run: |
           arduino-cli config init
-          arduino-cli config add board_manager.additional_urls https://github.io
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.jso
           arduino-cli core update-index
           arduino-cli core install esp32:esp32
           arduino-cli lib install "PsxNewLib"
           arduino-cli lib install "NimBLE-Arduino"
           mkdir -p ~/Arduino/libraries
-          git clone https://github.com ~/Arduino/libraries/ESP32-BLE-Gamepad
+          git clone https://github.com/lemmingDev/ESP32-BLE-Gamepad.git ~/Arduino/libraries/ESP32-BLE-Gamepad
 
       - name: Compile Standalone App Binary
         run: |
