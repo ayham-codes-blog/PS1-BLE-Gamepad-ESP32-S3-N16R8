@@ -12,16 +12,19 @@ const byte PIN_PS2_CLK = 18; // CLK
 PsxControllerBitBang<PIN_PS2_ATT, PIN_PS2_CMD, PIN_PS2_DAT, PIN_PS2_CLK> psx;
 BleGamepad bleGamepad("PS1 BLE Controller", "Espressif", 100);
 
-void returnToRetroGo() {
-  const esp_partition_t* retroGo = esp_partition_find_first(
+void returnToBootMenu() {
+  const esp_partition_t* bootMenu = esp_partition_find_first(
       ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, NULL);
-  if (retroGo != NULL) {
-    esp_ota_set_boot_partition(retroGo);
+  if (bootMenu != NULL) {
+    esp_ota_set_boot_partition(bootMenu);
     esp_restart();
   }
 }
 
 void setup() {
+  // Initialize PS1 controller GPIO pins
+  psx.begin();
+
   BleGamepadConfiguration config;
   config.setAutoReport(false);
   config.setControllerType(CONTROLLER_TYPE_GAMEPAD);
@@ -34,10 +37,10 @@ void loop() {
     return;
   }
 
-  // Software Switch: Hold SELECT + START + L1 + R1 to reboot back into Retro-Go
+  // Software Switch: Hold SELECT + START + L1 + R1 to reboot back into Boot Menu
   if (psx.buttonPressed(PSB_SELECT) && psx.buttonPressed(PSB_START) &&
       psx.buttonPressed(PSB_L1) && psx.buttonPressed(PSB_R1)) {
-    returnToRetroGo();
+    returnToBootMenu();
   }
 
   if (bleGamepad.isConnected()) {
