@@ -23,7 +23,7 @@ int16_t formatAxis(byte val) {
 
 void returnToBootMenu() {
   const esp_partition_t* bootMenu = esp_partition_find_first(
-      ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, NULL);
+      ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_ANY, "boot-menu");
   if (bootMenu != NULL) {
     esp_ota_set_boot_partition(bootMenu);
     esp_restart();
