@@ -12,6 +12,15 @@ const byte PIN_PS2_CLK = 18; // CLK
 PsxControllerBitBang<PIN_PS2_ATT, PIN_PS2_CMD, PIN_PS2_DAT, PIN_PS2_CLK> psx;
 BleGamepad bleGamepad("PS1 BLE Controller", "Espressif", 100);
 
+// Convert 0..255 PS1 axis (center 128) to signed -32767..32767 (center 0) with deadzone
+int16_t formatAxis(byte val) {
+  int diff = (int)val - 128;
+  if (abs(diff) < 12) return 0; // Center deadzone to stop jitter/drift
+  if (diff < -127) diff = -127;
+  if (diff > 127) diff = 127;
+  return (int16_t)(diff * 258); // Maps -127..127 -> -32766..32766
+}
+
 void returnToBootMenu() {
   const esp_partition_t* bootMenu = esp_partition_find_first(
       ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, NULL);
@@ -22,12 +31,14 @@ void returnToBootMenu() {
 }
 
 void setup() {
-  // Initialize PS1 controller GPIO pins
   psx.begin();
 
   BleGamepadConfiguration config;
   config.setAutoReport(false);
   config.setControllerType(CONTROLLER_TYPE_GAMEPAD);
+  // Explicitly set signed -32767..32767 range (0 = dead center)
+  config.setAxesMin(-32767);
+  config.setAxesMax(32767);
   bleGamepad.begin(&config);
 }
 
@@ -75,17 +86,17 @@ void loop() {
     else if (right) hat = HAT_RIGHT;
     bleGamepad.setHat1(hat);
 
-    // Analog Sticks (DualShock)
+    // Analog Sticks (centered at 0, with deadzone)
     byte lx, ly, rx, ry;
     if (psx.getLeftAnalog(lx, ly) && psx.getRightAnalog(rx, ry)) {
-      bleGamepad.setLeftThumb(map(lx, 0, 255, 0, 32767), map(ly, 0, 255, 0, 32767));
-      bleGamepad.setRightThumb(map(rx, 0, 255, 0, 32767), map(ry, 0, 255, 0, 32767));
+      bleGamepad.setLeftThumb(formatAxis(lx), formatAxis(ly));
+      bleGamepad.setRightThumb(formatAxis(rx), formatAxis(ry));
     } else {
-      bleGamepad.setLeftThumb(16383, 16383);
-      bleGamepad.setRightThumb(16383, 16383);
+      bleGamepad.setLeftThumb(0, 0);
+      bleGamepad.setRightThumb(0, 0);
     }
 
     bleGamepad.sendReport();
   }
-  delay(8);
+  delay(10);
 }
