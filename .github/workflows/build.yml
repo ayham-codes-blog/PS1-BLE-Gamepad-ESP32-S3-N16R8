@@ -1,0 +1,41 @@
+name: Build PS1 BLE App Binary
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Install ESP32 Core & Libraries
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://github.io
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+          arduino-cli lib install "PsxNewLib"
+          arduino-cli lib install "NimBLE-Arduino"
+          mkdir -p ~/Arduino/libraries
+          git clone https://github.com ~/Arduino/libraries/ESP32-BLE-Gamepad
+
+      - name: Compile Standalone App Binary
+        run: |
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi \
+            --output-dir ./build \
+            ./PS1_BLE_Gamepad
+
+      - name: Upload App Binary Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PS1_BLE_Gamepad
+          path: ./build/PS1_BLE_Gamepad.ino.bin
+          
